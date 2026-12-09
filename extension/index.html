@@ -64,10 +64,29 @@
        TAB LIST — horizontal bookmark list
        ================================================================ -->
   <div class="tab-list-section" id="tabListSection" style="display:none">
+
+    <!-- 搜索条：左侧 logo 按钮点击切换搜索引擎，回车或点右侧图标提交 -->
+    <div class="nav-search">
+      <form class="nav-search-box" id="navSearchForm" role="search">
+        <button type="button" class="nav-search-engine" id="navSearchEngine"
+                aria-label="切换搜索引擎" title="切换搜索引擎"></button>
+        <input type="text" class="nav-search-input" id="navSearchInput"
+               placeholder="搜索" autocomplete="off" spellcheck="false" />
+        <button type="submit" class="nav-search-submit" aria-label="搜索" title="搜索">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+               stroke-width="2" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+          </svg>
+        </button>
+      </form>
+    </div>
     <div class="section-header">
       <h2>Nav list</h2>
       <div class="section-line"></div>
     </div>
+
+
     <div class="tab-list-container" id="tabListContainer"></div>
   </div>
 

@@ -548,6 +548,112 @@ header {
   flex-shrink: 0;
 }
 
+/* ---- Nav search bar (Google 风格) ---- */
+.nav-search {
+  margin-bottom: 16px;
+}
+
+.nav-search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--warm-gray);
+  border-radius: 999px;
+  background: var(--card-bg);
+  box-shadow: 0 1px 2px var(--shadow);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+
+.nav-search-box:hover {
+  border-color: var(--accent-amber);
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+.nav-search-box:focus-within {
+  border-color: var(--accent-amber);
+  box-shadow: 0 2px 12px var(--shadow-hover);
+}
+
+/* 引擎 logo 按钮：点击切换引擎 */
+.nav-search-engine {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+  background: #fff;
+}
+
+.nav-search-engine:hover {
+  transform: scale(1.06);
+  background: #fff;
+}
+
+.nav-search-engine svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.nav-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-family: "DM Sans", sans-serif;
+}
+
+.nav-search-input::placeholder {
+  color: var(--muted);
+}
+
+/* 提交按钮：圆形，悬停显示琥珀色 */
+.nav-search-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.nav-search-submit:hover {
+  background: var(--card-bg-hover);
+  color: var(--accent-amber);
+}
+
+.nav-search-submit svg {
+  width: 18px;
+  height: 18px;
+}
+
 /* ---- Tab cleanup banner ---- */
 .tab-cleanup-banner {
   background: linear-gradient(
@@ -1915,7 +2021,6 @@ body.no-entrance-anim footer {
 
 .deferred-group-body::-webkit-scrollbar-track {
   background: transparent;
-
 }
 
 .deferred-group-body::-webkit-scrollbar-thumb {

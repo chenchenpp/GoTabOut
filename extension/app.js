@@ -583,6 +583,7 @@ const DEFAULT_SETTINGS = {
   tabListItems: [],
   backgroundImage: '',
   bgOpacity: 0.3,
+  searchEngine: 'baidu',
 };
 
 async function getSettings() {
@@ -603,6 +604,109 @@ async function saveSettings(partial) {
   } catch (err) {
     if (DEBUG) console.error('[tab-out] Failed to save settings:', err);
     return null;
+  }
+}
+
+// ─── Nav search bar ─────────────────────────────────────────────────────────
+
+// 搜索引擎配置：name 用于提示语，url 为查询前缀，logo 为内联 SVG
+const SEARCH_ENGINES = {
+  google: {
+    name: 'Google',
+    url: 'https://www.google.com/search?q=',
+    logo: `<svg viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+    </svg>`,
+  },
+  baidu: {
+    name: '百度',
+    url: 'https://www.baidu.com/s?wd=',
+    logo: `<svg viewBox="0 0 24 24" aria-hidden="true">
+      <g fill="#2932E1">
+        <ellipse cx="12" cy="15.2" rx="4.3" ry="3.6"/>
+        <ellipse cx="6.2" cy="10" rx="1.8" ry="2.5"/>
+        <ellipse cx="9.9" cy="7.4" rx="1.8" ry="2.5"/>
+        <ellipse cx="14.1" cy="7.4" rx="1.8" ry="2.5"/>
+        <ellipse cx="17.8" cy="10" rx="1.8" ry="2.5"/>
+      </g>
+    </svg>`,
+  },
+};
+
+// 点击 logo 时的切换顺序
+const SEARCH_ENGINE_ORDER = ['google', 'baidu'];
+
+// 当前选中的搜索引擎（默认 Google）
+let _currentSearchEngine = 'google';
+
+// 更新 logo、标题与输入框占位文案，反映当前搜索引擎
+function applySearchEngineUI() {
+  const engineBtn = document.getElementById('navSearchEngine');
+  const input = document.getElementById('navSearchInput');
+  if (!engineBtn) return;
+
+  const engine = SEARCH_ENGINES[_currentSearchEngine] || SEARCH_ENGINES.google;
+  engineBtn.innerHTML = engine.logo;
+  engineBtn.title = `当前搜索引擎：${engine.name}，点击切换`;
+  engineBtn.setAttribute('aria-label', `当前搜索引擎：${engine.name}，点击切换`);
+  if (input) input.placeholder = `在 ${engine.name} 搜索`;
+}
+
+// 点击 logo 循环切换搜索引擎，并持久化到 settings.searchEngine
+async function toggleSearchEngine() {
+  const currentIndex = SEARCH_ENGINE_ORDER.indexOf(_currentSearchEngine);
+  const nextIndex = (currentIndex + 1) % SEARCH_ENGINE_ORDER.length;
+  _currentSearchEngine = SEARCH_ENGINE_ORDER[nextIndex];
+  applySearchEngineUI();
+  await saveSettings({ searchEngine: _currentSearchEngine });
+}
+
+// 提交搜索：新标签页打开当前引擎的结果页
+async function submitNavSearch() {
+  const input = document.getElementById('navSearchInput');
+  const query = input ? input.value.trim() : '';
+  if (!query) return;
+
+  const engine = SEARCH_ENGINES[_currentSearchEngine] || SEARCH_ENGINES.google;
+  try {
+    await chrome.tabs.create({ url: engine.url + encodeURIComponent(query) });
+    if (input) input.value = '';
+  } catch (err) {
+    if (DEBUG) console.error('[tab-out] Failed to open search:', err);
+  }
+}
+
+// 初始化搜索条：读取已保存的引擎、绑定切换与提交事件（只执行一次）
+async function initNavSearch() {
+  const form = document.getElementById('navSearchForm');
+  const engineBtn = document.getElementById('navSearchEngine');
+  const input = document.getElementById('navSearchInput');
+  if (!form || !engineBtn) return;
+
+  const settings = await getSettings();
+  _currentSearchEngine = SEARCH_ENGINES[settings.searchEngine]
+    ? settings.searchEngine
+    : 'google';
+  applySearchEngineUI();
+
+  engineBtn.addEventListener('click', toggleSearchEngine);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitNavSearch();
+  });
+
+  // Esc 清空输入，保持 Google 风格搜索框习惯
+  if (input) {
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        input.value = '';
+        input.blur();
+      }
+    });
   }
 }
 
@@ -665,12 +769,19 @@ async function renderTabList() {
   if (!section || !container) return;
 
   const settings = await getSettings();
-  if (!settings.showTabList || settings.tabListItems.length === 0) {
+  if (!settings.showTabList) {
     section.style.display = 'none';
     return;
   }
 
+  // 即使没有书签也显示 Nav list，保证搜索条始终可用
   section.style.display = 'block';
+
+  // 没有书签时清空 chips 区域并提前返回（搜索条独立于书签存在）
+  if (settings.tabListItems.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
 
   // Render all chips + the More button (hidden initially)
   const allItems = settings.tabListItems;
@@ -2321,3 +2432,6 @@ if (typeof chrome !== 'undefined' && chrome.tabs) {
 }
 
 renderDashboard().then(() => { _initialRenderDone = true; renderTabList(); });
+
+// 搜索条是静态 DOM，只需初始化一次
+initNavSearch();
